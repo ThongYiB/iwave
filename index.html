@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>For You 💌</title>
+    <link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;600&display=swap" rel="stylesheet">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+ 
+        body {
+            background-color: #ffe6ea;
+            color: #555;
+            font-family: 'Mali', cursive;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+ 
+        /* --- ระบบจัดการหน้า (Scenes) --- */
+        .scene {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            animation: fadeIn 0.8s ease-in-out;
+        }
+        .scene.active {
+            display: flex;
+        }
+ 
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+ 
+        /* --- ซองจดหมาย (แก้ไขให้ปิดมิด) --- */
+        .envelope-wrapper {
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.3s;
+            margin-top: 20px;
+            width: 300px;
+            height: 200px;
+        }
+        .envelope-wrapper:hover {
+            transform: scale(1.05) translateY(-5px);
+        }
+        
+        .envelope {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 300px;
+            height: 200px;
+            background-color: #ff668c; /* สีด้านในซอง (ทำให้เข้มขึ้นนิดนึงจะได้ดูมีมิติ) */
+            border-radius: 10px;
+            box-shadow: 0 10px 20px rgba(255, 153, 179, 0.4);
+            z-index: 1;
+        }
+ 
+        /* กระดาษจดหมายด้านใน */
+        .paper {
+            position: absolute;
+            bottom: 10px;
+            left: 20px;
+            width: 260px;
+            height: 180px;
+            background-color: white;
+            border-radius: 8px;
+            transition: transform 0.8s ease-in-out;
+            z-index: 2;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.5rem;
+            color: #ff6699;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+ 
+        /* ด้านหน้าซอง (ซ้าย, ขวา, ล่าง) */
+        .envelope-front {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 0;
+            height: 0;
+            /* ใช้ border สร้างรูปทรง 3 เหลี่ยมมาประกบกันให้เต็ม 300x200 */
+            border-left: 150px solid #ff99b3;
+            border-right: 150px solid #ff99b3;
+            border-bottom: 100px solid #ff8aa9;
+            border-top: 100px solid transparent; /* ปล่อยด้านบนโล่งไว้ดึงกระดาษ */
+            z-index: 3;
+            border-radius: 0 0 10px 10px;
+            pointer-events: none;
+        }
+ 
+        /* ฝาซอง (ด้านบน) */
+        .flap {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 0;
+            height: 0;
+            border-left: 150px solid transparent;
+            border-right: 150px solid transparent;
+            border-top: 120px solid #ff80a0; /* ให้ยาวลงมาปิดทับพอดี */
+            border-bottom: 80px solid transparent; /* ดันให้ครบ 200px */
+            transform-origin: top;
+            transition: transform 0.6s ease-in-out, z-index 0.2s;
+            z-index: 4;
+        }
+ 
+        /* แอนิเมชันเมื่อซองเปิด */
+        .envelope-wrapper.open .flap {
+            transform: rotateX(180deg);
+            z-index: 1; /* ถอยฝาซองไปไว้หลังสุด */
+        }
+        .envelope-wrapper.open .paper {
+            transform: translateY(-90px);
+            z-index: 4; /* ดันกระดาษขึ้นมาข้างหน้า */
+        }
+ 
+        /* --- ข้อความและปุ่ม --- */
+        h1 {
+            font-size: 2rem;
+            margin-bottom: 30px;
+            color: #ff4d79;
+        }
+        .btn-group {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+        }
+        .btn {
+            background-color: white;
+            color: #ff4d79;
+            border: 2px solid #ff4d79;
+            padding: 12px 30px;
+            font-size: 1.2rem;
+            font-family: 'Mali', cursive;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 10px rgba(255, 77, 121, 0.2);
+            font-weight: 600;
+        }
+        .btn:hover {
+            background-color: #ff4d79;
+            color: white;
+            transform: scale(1.1);
+        }
+        .btn-red { border-color: #ff3333; color: #ff3333; }
+        .btn-red:hover { background-color: #ff3333; color: white; }
+        .btn-blue { border-color: #3399ff; color: #3399ff; }
+        .btn-blue:hover { background-color: #3399ff; color: white; }
+        .btn-pink { border-color: #ff66b2; color: #ff66b2; }
+        .btn-pink:hover { background-color: #ff66b2; color: white; }
+ 
+        /* --- ช่อดอกกุหลาบ --- */
+        .bouquet-container {
+            width: 280px;
+            height: 320px;
+        }
+        .bouquet-float {
+            animation: float 3.5s ease-in-out infinite;
+            transform-origin: center bottom;
+        }
+        #bouquet-svg .rose-group {
+            opacity: 0;
+            animation: bloom 0.7s ease-out forwards;
+        }
+ 
+        @keyframes bloom {
+            from { opacity: 0; transform: scale(0.6); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .message-flower {
+            margin-top: 10px;
+            font-size: 1.5rem;
+            color: #ff4d79;
+
+        }
+         #noBtn{
+             position: auto;
+             transition: left 0.15s ease, top 0.15s ease;
+             z-index: 9999;
+       }
+    </style>
+</head>
+<body>
+ 
+    <div id="scene-envelope" class="scene active">
+        <h1>มีจดหมายมาส่งค้าบ 💌</h1>
+        <div class="envelope-wrapper" id="envelope" onclick="openEnvelope()">
+            <div class="envelope"></div>
+            <div class="paper" onclick="revealQuestion(event)">เปิดอ่านเลย!</div>
+            <div class="envelope-front"></div>
+            <div class="flap"></div>
+        </div>
+        <p style="margin-top: 20px; color: #ff8aa9;">(กดที่ซองจดหมายเพื่อเปิด แล้วกดที่กระดาษเพื่ออ่านต่อ)</p>
+    </div>
+ 
+    <div id="scene-q1" class="scene">
+        <h1>ส่งให้ไอเวฟโดยเฉพาะ🌸</h1>
+        <div class="btn-group">
+            <button class="btn" onclick="showScene('scene-q2')">เปิด</button>
+            <button class="btn" onclick="showScene('scene-sad')">ไม่</button>
+        </div>
+    </div>
+ 
+    <div id="scene-sad" class="scene">
+        <h1 style="color: #999;">🥀</h1>
+        <p></p>
+    </div>
+ 
+    <div id="scene-q2" class="scene">
+        <h1>แล้ว... ชอบสีอะไรเอ่ย? 🎨</h1>
+        <div class="btn-group">
+            <button class="btn btn-red" onclick="showFlower('#ff3333')">สีแดง ❤️</button>
+            <button class="btn btn-blue" onclick="showFlower('#3399ff')">สีฟ้า 💙</button>
+            <button class="btn btn-pink" onclick="showFlower('#ff66b2')">สีชมพู 🩷</button>
+        </div>
+    </div>
+ 
+    <div id="scene-flower" class="scene">
+        <div class="bouquet-container bouquet-float">
+            <svg id="bouquet-svg" width="100%" height="100%" viewBox="0 0 280 320"></svg>
+        </div>
+        <div class="message-flower">
+            <h2 id="flower-text">ให้🥺💖</h2>
+        </div>
+    </div>
+ 
+    <script>
+        function showScene(sceneId) {
+            const scenes = document.querySelectorAll('.scene');
+            scenes.forEach(scene => scene.classList.remove('active'));
+            document.getElementById(sceneId).classList.add('active');
+        }
+ 
+        function openEnvelope() {
+            const envelope = document.getElementById('envelope');
+            if (envelope.classList.contains('open')) return;
+            envelope.classList.add('open');
+        }
+ 
+        function revealQuestion(event) {
+            event.stopPropagation();
+            const envelope = document.getElementById('envelope');
+            if (!envelope.classList.contains('open')) return;
+            showScene('scene-q1');
+        }
+ 
+        const NS = "http://www.w3.org/2000/svg";
+        const bouquetPositions = [ [80,118],[135,80],[195,118],[105,162],[168,162] ];
+        const stemBase = [140, 292];
+ 
+        function blend(hex, target, amt) {
+            hex = hex.replace('#','');
+            const r = parseInt(hex.substring(0,2),16);
+            const g = parseInt(hex.substring(2,4),16);
+            const b = parseInt(hex.substring(4,6),16);
+            const tr = (target>>16)&255, tg=(target>>8)&255, tb=target&255;
+            const nr = Math.round(r + (tr-r)*amt);
+            const ng = Math.round(g + (tg-g)*amt);
+            const nb = Math.round(b + (tb-b)*amt);
+            return '#' + [nr,ng,nb].map(v => v.toString(16).padStart(2,'0')).join('');
+        }
+        function lighten(hex, amt) { return blend(hex, 0xffffff, amt); }
+        function darken(hex, amt) { return blend(hex, 0x000000, amt); }
+ 
+        function addStemAndLeaf(svg, fx, fy) {
+            const stem = document.createElementNS(NS, 'path');
+            stem.setAttribute('d', `M ${fx} ${fy+10} Q ${(fx+stemBase[0])/2} ${(fy+stemBase[1])/2} ${stemBase[0]} ${stemBase[1]}`);
+            stem.setAttribute('fill', 'none');
+            stem.setAttribute('stroke', '#639922');
+            stem.setAttribute('stroke-width', '3');
+            svg.appendChild(stem);
+            const leaf = document.createElementNS(NS, 'ellipse');
+            const lx = (fx+stemBase[0])/2 + 10;
+            const ly = (fy+stemBase[1])/2;
+            leaf.setAttribute('cx', lx);
+            leaf.setAttribute('cy', ly);
+            leaf.setAttribute('rx', 12);
+            leaf.setAttribute('ry', 6);
+            leaf.setAttribute('fill', '#97C459');
+            leaf.setAttribute('transform', `rotate(-30 ${lx} ${ly})`);
+            svg.appendChild(leaf);
+        }
+ 
+        function addRibbon(svg) {
+            const bow = document.createElementNS(NS, 'path');
+            bow.setAttribute('d', `M ${stemBase[0]-18} ${stemBase[1]} Q ${stemBase[0]} ${stemBase[1]-16} ${stemBase[0]+18} ${stemBase[1]} Q ${stemBase[0]} ${stemBase[1]+9} ${stemBase[0]-18} ${stemBase[1]} Z`);
+            bow.setAttribute('fill', '#ff4d79');
+            svg.appendChild(bow);
+        }
+ 
+        function makeRose(svg, cx, cy, size, baseColor, delay) {
+            const g = document.createElementNS(NS, 'g');
+            g.setAttribute('class', 'rose-group');
+            g.style.animationDelay = delay + 's';
+            g.setAttribute('transform-origin', `${cx}px ${cy}px`);
+ 
+            const layers = [
+                { count: 6, r: size*0.5,  w: size*0.42, h: size*0.6,  color: lighten(baseColor, 0.55) },
+                { count: 5, r: size*0.28, w: size*0.32, h: size*0.46, color: lighten(baseColor, 0.15) },
+                { count: 4, r: size*0.12, w: size*0.22, h: size*0.3,  color: darken(baseColor, 0.25) }
+            ];
+            layers.forEach(layer => {
+                for (let i = 0; i < layer.count; i++) {
+                    const angle = (360/layer.count) * i;
+                    const rad = angle * Math.PI/180;
+                    const px = cx + layer.r * Math.cos(rad);
+                    const py = cy + layer.r * Math.sin(rad);
+                    const petal = document.createElementNS(NS, 'ellipse');
+                    petal.setAttribute('cx', px);
+                    petal.setAttribute('cy', py);
+                    petal.setAttribute('rx', layer.w/2);
+                    petal.setAttribute('ry', layer.h/2);
+                    petal.setAttribute('fill', layer.color);
+                    petal.setAttribute('transform', `rotate(${angle+90} ${px} ${py})`);
+                    g.appendChild(petal);
+                }
+            });
+            const center = document.createElementNS(NS, 'circle');
+            center.setAttribute('cx', cx);
+            center.setAttribute('cy', cy);
+            center.setAttribute('r', size*0.11);
+            center.setAttribute('fill', darken(baseColor, 0.55));
+            g.appendChild(center);
+ 
+            svg.appendChild(g);
+        }
+ 
+        function buildBouquet(colorHex) {
+            const svg = document.getElementById('bouquet-svg');
+            svg.innerHTML = '';
+            bouquetPositions.forEach(p => addStemAndLeaf(svg, p[0], p[1]));
+            addRibbon(svg);
+            bouquetPositions.forEach((p, i) => makeRose(svg, p[0], p[1], 62, colorHex, i * 0.15));
+        }
+ 
+        function showFlower(colorHex) {
+            buildBouquet(colorHex);
+            showScene('scene-flower');
+        }
+    </script>
+ 
+</body>
+</html>
